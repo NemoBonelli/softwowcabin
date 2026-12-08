@@ -1,0 +1,1 @@
+const dlg=document.querySelector('.sw92-dialog');if(dlg){document.querySelectorAll('.sw92-photo').forEach(b=>b.addEventListener('click',()=>{dlg.querySelector('img').src=b.dataset.photo;dlg.querySelector('img').alt=b.getAttribute('aria-label');dlg.showModal()}));dlg.querySelector('button').onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()})}
