@@ -1,5 +1,3 @@
-SOFT WOW CABIN • v96
-
-Homepage e guide ospiti aggiornate in italiano, inglese, francese, tedesco, olandese e polacco.
-Aprire index.html dalla cartella estratta. Conservare la struttura di cartelle e immagini.
-Il link al manuale della lavatrice è da aggiungere a modello confermato.
+V96 – Recensioni degli ospiti
+Base: V95. Aggiornate le sette homepage (IT, EN, FR, DE, NL, PL, HE) con punteggio Booking.com, una recensione del 30/11/2026, estratto e sintesi tradotti, collegamento diretto alla sezione delle recensioni Booking.com.
+Punteggio e numero recensioni sono riferiti alla verifica del 17/12/2026; non sono connessi a un feed in tempo reale. Guida ospiti e altre pagine restano invariate.
