@@ -327,3 +327,18 @@ body.sw113.sw109-home>main.sw112-home>section#discover{padding-top:clamp(12px,2v
  body.sw113.sw109-home>main.sw112-home>section.hero>.hero-copy p{font-size:16px!important;line-height:1.55!important}
  body.sw113.sw109-home>main.sw112-home>section.hero>img{aspect-ratio:4/3!important;object-fit:cover!important}
 }
+
+/* V114 media-only hotfix: intrinsic dimensions must not become fixed CSS heights.
+   Keep the V113 layout, original photos, and all other page styling unchanged. */
+body.sw113.sw109-home .posters{gap:clamp(16px,2.4vw,26px)}
+body.sw113.sw109-home .posters>.poster{min-width:0;margin:0}
+body.sw113.sw109-home .posters>.poster>img{
+ display:block;width:100%!important;height:auto!important;max-height:none!important;
+ aspect-ratio:auto 7 / 10!important;object-fit:contain!important;
+}
+body.sw113:is(.sw109-ski,.sw109-summer) :is(.sw109-hero,.sw107-lead,.he-hero)>img{
+ display:block;width:100%!important;height:auto!important;max-height:none!important;
+ aspect-ratio:auto 3 / 2!important;object-fit:contain!important;
+}
+
+body.sw113.sw109-ski :is(.sw107-lead,.he-hero)>img{aspect-ratio:auto 4 / 3!important}
