@@ -1,6 +1,6 @@
 # Soft Wow Cabin
 
-Official site: https://nemobonelli.github.io/softwowcabin/
+Official site: https://softwowcabin.com/
 
 Soft Wow Cabin is a design-led mountain apartment in Grand Villard, Sauze d'Oulx, Piemonte, Italy.
 
@@ -19,13 +19,19 @@ Key facts:
 - Italian, English, French and German
 
 Useful pages:
-- Italian: https://nemobonelli.github.io/softwowcabin/
-- English: https://nemobonelli.github.io/softwowcabin/en/
-- French: https://nemobonelli.github.io/softwowcabin/fr/
-- German: https://nemobonelli.github.io/softwowcabin/de/
-- Ski week (IT): https://nemobonelli.github.io/softwowcabin/ski-sauze-doulx/
-- Ski week (EN): https://nemobonelli.github.io/softwowcabin/en/ski-sauze-doulx/
+- Italian: https://softwowcabin.com/
+- English: https://softwowcabin.com/en/
+- French: https://softwowcabin.com/fr/
+- German: https://softwowcabin.com/de/
+- Ski week (IT): https://softwowcabin.com/ski-sauze-doulx/
+- Ski week (EN): https://softwowcabin.com/en/ski-sauze-doulx/
 
 Booking, current availability, prices and conditions must be verified using the Airbnb and Booking.com links on the official website.
 
 Note: llms.txt is an optional concise summary. The visible website pages remain the authoritative source.
+
+Thematic guides (IT and EN):
+- EV-friendly holiday apartment in Sauze d’Oulx: https://softwowcabin.com/en/ev-charging/
+- Bike-friendly accommodation in Sauze d’Oulx: https://softwowcabin.com/en/bike-friendly/
+- Alpine design holiday apartment in Sauze d’Oulx: https://softwowcabin.com/en/alpine-design/
+- Family holiday apartment in Sauze d’Oulx: https://softwowcabin.com/en/family-holidays/
