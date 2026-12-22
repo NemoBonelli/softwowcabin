@@ -43,3 +43,7 @@
 @media(max-width:800px){.bc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bc-card{min-height:240px}.bc-intro,.bc-partner-strip{align-items:flex-start;flex-direction:column}.bc-basic{grid-template-columns:1fr}.bc-cover{aspect-ratio:1.5}.bc-block{padding:24px 18px}}
 @media(max-width:480px){.bc-grid{gap:10px}.bc-card{aspect-ratio:0.80;min-height:190px;border-radius:14px}.bc-card-content{padding:13px}.bc-card strong{font-size:24px}.bc-card span span{font-size:15px}.bc-navlinks{gap:10px}.bc-nav{padding:12px 15px}.bc-panel{padding:20px}.bc-block{padding:22px 14px}.bc-title{padding:24px 0 0}}
 @media(prefers-reduced-motion:reduce){.bc-card img{transition:none}}
+#basecamp-experiences{scroll-margin-top:148px}
+.bc-resources{margin:18px 0;padding-top:16px;border-top:1px solid var(--bc-line)}
+.bc-resources h3{font-size:16px;font-weight:700;color:var(--bc-forest);margin:0}
+.sw82-language div{max-height:70vh;overflow-y:auto;min-width:170px}
