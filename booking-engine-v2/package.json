@@ -1,0 +1,1 @@
+{"name":"softwow-direct-sandbox","version":"2.1.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"test":"node --test","start":"node server.mjs"},"dependencies":{"stripe":"23.4.0"}}
