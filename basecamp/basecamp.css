@@ -47,3 +47,16 @@
 .bc-resources{margin:18px 0;padding-top:16px;border-top:1px solid var(--bc-line)}
 .bc-resources h3{font-size:16px;font-weight:700;color:var(--bc-forest);margin:0}
 .sw82-language div{max-height:70vh;overflow-y:auto;min-width:170px}
+/* Editorial destination guides */
+.bc-family{display:flex;align-items:center;justify-content:space-between;gap:24px;margin:26px 0;padding:24px 28px;border:1px solid #d5c6ae;border-radius:12px;background:#f0e7d8;color:#292b25;text-decoration:none!important}
+.bc-family h3{margin:0 0 7px;font-size:1.35rem}.bc-family p{margin:0;font-size:1rem;line-height:1.5}.bc-family>span{font-size:1.65rem;flex:none}
+.bc-experience-tabs,.bc-jump{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 18px}
+.bc-experience-tabs a,.bc-jump a{padding:9px 13px;border:1px solid #d2c8b7;border-radius:40px;color:inherit;text-decoration:none;font-size:.81rem;font-weight:650}
+.bc-experience-tabs a[aria-current="page"]{color:white;background:#323d31;border-color:#323d31}
+.bc-rich{margin-top:42px}.bc-guide-group{scroll-margin-top:100px;margin:34px 0 40px}.bc-guide-group h2{font-size:clamp(1.6rem,3vw,2.4rem);line-height:1.15;margin:0 0 16px}
+.bc-guide-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.bc-guide-card{display:flex;flex-direction:column;align-items:flex-start;border:1px solid #ddd2c0;border-radius:10px;background:#fbf8f2;padding:19px;min-width:0}
+.bc-guide-card h3{margin:10px 0 8px;font-size:1.13rem;line-height:1.3}.bc-guide-card p{margin:0 0 16px;font-size:.94rem;line-height:1.55}.bc-guide-tag{font-size:.68rem;letter-spacing:.045em;font-weight:700;color:#6b6c56;line-height:1.5}
+.bc-guide-card a{font-size:.86rem;color:#354b35;font-weight:650;margin-top:auto;text-decoration:underline;text-underline-offset:3px}
+.bc-return{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;background:#e9dfcd;border-radius:12px;overflow:hidden;margin:38px 0 20px}.bc-return>img{width:100%;height:100%;min-height:240px;object-fit:cover}.bc-return>div{padding:26px 26px 26px 0}.bc-return h2{margin:8px 0 10px;font-size:clamp(1.55rem,3vw,2.2rem)}.bc-return p{line-height:1.55}.bc-return .bc-mini{margin:14px 0 0}
+@media(max-width:850px){.bc-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.bc-guide-grid,.bc-return{grid-template-columns:1fr}.bc-return>img{min-height:180px;max-height:230px}.bc-return>div{padding:0 22px 24px}.bc-family{padding:18px}.bc-guide-card{padding:18px}.bc-jump a{font-size:.76rem}}
