@@ -60,3 +60,17 @@
 .bc-return{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;background:#e9dfcd;border-radius:12px;overflow:hidden;margin:38px 0 20px}.bc-return>img{width:100%;height:100%;min-height:240px;object-fit:cover}.bc-return>div{padding:26px 26px 26px 0}.bc-return h2{margin:8px 0 10px;font-size:clamp(1.55rem,3vw,2.2rem)}.bc-return p{line-height:1.55}.bc-return .bc-mini{margin:14px 0 0}
 @media(max-width:850px){.bc-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.bc-guide-grid,.bc-return{grid-template-columns:1fr}.bc-return>img{min-height:180px;max-height:230px}.bc-return>div{padding:0 22px 24px}.bc-family{padding:18px}.bc-guide-card{padding:18px}.bc-jump a{font-size:.76rem}}
+.sw82-experiences{position:relative;margin:0;padding:0;border:0}
+.sw82-experiences summary{cursor:pointer;list-style:none;padding:6px 0;white-space:nowrap;font-weight:500}
+.sw82-experiences summary::-webkit-details-marker{display:none}
+.sw82-experiences[open] summary,.sw82-experiences summary:hover{font-weight:700}
+.sw82-experiences>div{position:absolute;left:50%;transform:translateX(-50%);top:100%;background:#faf8f3;border:1px solid #d8ded5;border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;min-width:200px;z-index:1000}
+.sw82-experiences>div a{padding:5px;white-space:nowrap;display:block}
+@media(max-width:950px){.sw82-experiences>div{left:0;transform:none}}
+.sw111-bookmenu{position:relative;flex:none;z-index:1020;margin:0;padding:0;border:0}
+.sw111-bookmenu>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center;min-height:44px;background:#304b3f;color:#fff!important;padding:10px 17px;border-radius:999px;font-size:15px;font-weight:700;white-space:nowrap}
+.sw111-bookmenu>summary::-webkit-details-marker{display:none}
+.sw111-bookoptions{position:absolute;inset-inline-end:0;top:calc(100% + 8px);min-width:190px;padding:8px;display:grid;gap:6px;border:1px solid #c8d3c7;border-radius:15px;background:#fffdf8;box-shadow:0 10px 30px #15334822}
+.sw111-bookoptions a{display:flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid transparent;border-radius:10px;text-decoration:none!important;color:#304b3f!important;font-weight:650;font-size:15px}
+.sw111-bookoptions a:hover{background:#e8ede4;border-color:#c8d3c7}
+.sw111-bookoptions a.sw111-preferred{background:#304b3f;color:#fff!important}
