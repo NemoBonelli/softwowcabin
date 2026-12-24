@@ -1,0 +1,21 @@
+/* Soft Wow Cabin v103 - direct booking. Scoped to new CTA elements. */
+.sw103-header{font-weight:750}
+.sw103-options{align-items:center;gap:10px;margin:14px 0 8px;max-width:100%}
+.sw103-options a.sw103-primary,.sw103-sticky a.sw103-primary{background:#23463e;color:#fff;text-align:center;border:1px solid #23463e;border-radius:8px;padding:12px 20px;font-weight:750;line-height:1.35;box-sizing:border-box;min-height:44px}
+.sw103-options a.sw103-secondary{background:transparent;border:1px solid #8a9e91;color:#23463e;border-radius:8px;padding:11px 16px;box-sizing:border-box;min-height:44px;line-height:1.35}
+.sw103-offer{max-width:710px;margin:0 0 20px;font-size:14px;line-height:1.55;color:#42564a}
+.sw103-language{display:block;font-size:12px;color:#52655a;margin-top:3px}
+.sw103-cta{margin:26px auto 0;max-width:100%;text-align:center}
+.sw103-cta a.sw103-primary{display:inline-block;max-width:100%;background:#faf8f3;color:#23463e;border:2px solid #faf8f3;border-radius:999px;padding:15px 25px;font-weight:800;text-decoration:none;line-height:1.4;box-sizing:border-box;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+.sw103-cta+.ctabtns{margin-top:18px;flex-wrap:wrap}
+.sw103-options a:hover,.sw103-sticky a:hover,.sw103-cta a:hover{filter:brightness(.93)}
+.sw103-options a:focus-visible,.sw103-sticky a:focus-visible,.sw103-cta a:focus-visible{outline:2px solid #a87b41;outline-offset:3px}
+@media(max-width:700px){
+ .sw103-options a.sw103-primary{flex:1 0 100%;max-width:100%}
+ .sw103-options a.sw103-secondary{flex:1 1 0;text-align:center}
+ .sw103-sticky{padding:9px 14px calc(9px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+ .sw103-sticky .sw92-buttons{display:block;width:100%;margin:0}
+ .sw103-sticky a.sw103-primary{display:block;width:100%;padding:11px 12px;font-size:14px;min-height:44px}
+ body.sw103-home{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
+ .sw103-cta a.sw103-primary{padding:14px 18px;font-size:15px}
+}
