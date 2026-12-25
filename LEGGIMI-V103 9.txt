@@ -1,0 +1,9 @@
+SOFT WOW CABIN – V103 · PRENOTAZIONI DIRETTE
+
+Aggiornamento incrementale per GitHub Pages: estrai lo ZIP e sovrascrivi soltanto i file omonimi nel repository, mantenendo le cartelle. Non cancellare assets, altri file del sito o CNAME.
+
+Contiene 17 pagine pubbliche (7 homepage, 6 pagine Esplora e 4 pagine Settimana bianca) e un foglio stile. Non modifica le guide ospiti o le immagini, né il Google Sheets/Apps Script.
+
+Il pulsante principale apre il modulo già pubblicato. Il modulo è disponibile in IT e EN, con il selettore lingua. Booking.com, Airbnb e HomeExchange restano disponibili come canali alternativi.
+
+Dopo il commit su GitHub, apri www.softwowcabin.com in una finestra anonima e verifica il pulsante Prenota diretto. Il modulo calcola il preventivo ma non conferma automaticamente il soggiorno né incassa pagamenti.
