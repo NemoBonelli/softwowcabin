@@ -278,6 +278,11 @@ body.sw112 a:focus-visible,body.sw112 button:focus-visible,body.sw112 summary:fo
 body.sw112 h1,body.sw112 h2{text-wrap:balance}
 body.sw112 main :is(p,li){overflow-wrap:break-word}
 body.sw112 .sw80-card img,body.sw112 .sw109-grid img,body.sw112 .sw109-split img,body.sw112 .sw109-gallery img{height:auto}
+.sw107-lead{text-align:center}
+.sw107-lead>div{max-width:760px;margin:0 auto}
+.sw107-routemap{background:#fffdf8;border:1px solid #d6ded1;border-radius:20px;padding:18px 10px 8px;margin:26px 0 8px}
+.sw107-routemap svg{width:100%;height:auto;display:block;max-width:760px;margin:0 auto}
+@media(max-width:600px){.sw107-routemap{padding:14px 4px 4px}.sw107-routemap svg{min-width:620px}.sw107-routemap{overflow-x:auto}}
 body.sw112 .sw107-cardgrid article .sw111-photo img{width:100%;height:auto;object-fit:cover}
 @media(max-width:850px){
  body.sw112 .sw82-inner{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:6px!important;align-items:center;padding-block:8px!important}
@@ -286,6 +291,9 @@ body.sw112 .sw107-cardgrid article .sw111-photo img{width:100%;height:auto;objec
  body.sw112 .sw82-language{grid-column:3;grid-row:1}
  body.sw112 .sw82-links{grid-column:1/-1;grid-row:2;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 6px!important;width:100%!important;min-width:0!important;justify-content:stretch!important;margin:0!important;padding:0!important}
  body.sw112 .sw82-links a{white-space:normal!important;min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 2px!important;line-height:1.2;font-size:13px!important}
+ body.sw112 .sw82-experiences{grid-column:auto;grid-row:auto}
+ body.sw112 .sw82-experiences summary{white-space:normal!important;min-height:36px;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px 2px!important;line-height:1.2;font-size:13px!important;border:0!important;border-radius:0!important;background:none!important;color:inherit!important;font-weight:500!important}
+ body.sw112 .sw82-experiences[open] summary{font-weight:700!important}
  body.sw112 .sw82-book{white-space:nowrap!important;min-height:44px}
  body.sw112.sw109-home .hero-copy .eyebrow{margin-bottom:6px!important}
 }

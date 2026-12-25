@@ -74,3 +74,8 @@
 .sw111-bookoptions a{display:flex;align-items:center;min-height:44px;padding:10px 14px;border:1px solid transparent;border-radius:10px;text-decoration:none!important;color:#304b3f!important;font-weight:650;font-size:15px}
 .sw111-bookoptions a:hover{background:#e8ede4;border-color:#c8d3c7}
 .sw111-bookoptions a.sw111-preferred{background:#304b3f;color:#fff!important}
+.bc-pistemap{width:100%;height:560px;border-radius:16px;overflow:hidden;border:1px solid #d6ded1;background:#fff;margin:14px 0 8px}
+.bc-pistemap object{width:100%;height:100%;display:block}
+.bc-pistemap-caption{font-size:13px;color:#5c6b63;margin:0 0 14px}
+@media(max-width:600px){.bc-pistemap{height:420px}}
+#vialattea .bc-guide-card{grid-column:1/-1}
