@@ -13,3 +13,6 @@
     });
   });
 })();
+
+// Load the shared partner URL handler only when partner attribution is requested.
+(()=>{if(!new URLSearchParams(location.search).has('partner')||document.getElementById('sw-partner-attribution'))return;const s=document.createElement('script');s.id='sw-partner-attribution';s.src='/partner-attribution.js';document.head.appendChild(s);})();
