@@ -350,3 +350,7 @@ body.sw113:is(.sw109-ski,.sw109-summer) :is(.sw109-hero,.sw107-lead,.he-hero)>im
 }
 
 body.sw113.sw109-ski :is(.sw107-lead,.he-hero)>img{aspect-ratio:auto 4 / 3!important}
+
+/* Preserve poster intrinsic aspect ratio even when legacy body classes are absent. */
+body .posters > .poster { min-width:0; margin:0; }
+body .posters > .poster > img { display:block!important; width:100%!important; height:auto!important; min-height:0!important; max-height:none!important; aspect-ratio:auto!important; object-fit:contain!important; }
