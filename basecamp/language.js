@@ -1,10 +1,83 @@
-(()=>{const s=document.currentScript, supported=["it", "en", "de", "fr", "nl", "pl", "he", "da", "sv", "no", "fi", "es", "cs", "pt"], old=["it", "en", "de", "fr", "nl", "pl", "he"], key='sw-language';
-const valid=x=>supported.includes(x);const normalize=x=>{x=(x||'').toLowerCase().split('-')[0];return ({nb:'no',nn:'no',iw:'he'})[x]||x};
-const store=x=>{try{localStorage.setItem(key,x)}catch{}};
-const get=()=>{try{return localStorage.getItem(key)}catch{return null}};
-const q=new URLSearchParams(location.search), explicit=normalize(q.get('lang'));
-const preferred=()=>valid(explicit)?explicit:valid(get())?get():(navigator.languages||[navigator.language]).map(normalize).find(valid)||'en';
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-sw-lang]');if(a)store(a.dataset.swLang)});
-if(s.dataset.homeLang==='it'&&!location.hash&&!q.has('lang')&&[...q.keys()].every(k=>k.startsWith('utm_'))){const lang=preferred();if(lang!=='it'){const target=old.includes(lang)?lang+'/index.html':'basecamp/index.html?lang='+lang;const url=new URL(target,location.href);for(const [k,v] of q)url.searchParams.set(k,v);location.replace(url);return}}
-if(s.dataset.page){const rich=document.querySelector('#bc-rich')?.cloneNode(true);const lang=preferred();if(lang!=='en'){const t=document.querySelector('#bc-l-'+lang);if(t){document.title=t.dataset.title;document.body.replaceChildren(t.content.cloneNode(true));document.documentElement.lang=lang;document.documentElement.dir=lang==='he'?'rtl':'ltr'}}const fallback=document.querySelector('#bc-rich-fallback');if(fallback&&rich){const note=document.createElement('p');note.className='bc-notice';note.lang='en';note.textContent='Detailed local guide available in English.';rich.lang='en';rich.dir='ltr';fallback.replaceWith(note,rich)}const select=document.querySelector('#bc-lang');if(select){select.value=lang;select.addEventListener('change',()=>{store(select.value);const u=new URL(location.href);u.searchParams.set('lang',select.value);location.assign(u)})}if(location.hash){requestAnimationFrame(()=>{try{document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()}catch{}})}}
+(()=> {
+  "use strict";
+  const script=document.currentScript;
+  const supported=["it","en","de","fr","nl","pl","he","da","sv","no","fi","es","cs","pt"];
+  const fullHome=["it","en","de","fr","nl","pl","he"];
+  const key="sw-language";
+  const normalize=x=>{x=(x||"").toLowerCase().split("-")[0];return ({nb:"no",nn:"no",iw:"he"})[x]||x};
+  const valid=x=>supported.includes(x);
+  const read=()=>{try{return localStorage.getItem(key)}catch{return null}};
+  const save=x=>{if(valid(x))try{localStorage.setItem(key,x)}catch{}};
+  const query=new URLSearchParams(location.search);
+  const explicit=normalize(query.get("lang"));
+  const browser=(navigator.languages||[navigator.language]).map(normalize).find(valid)||"en";
+  const preferred=valid(explicit)?explicit:valid(read())?read():browser;
+  if(valid(explicit))save(explicit);
+  const page=script.dataset.page;
+  const staticLang=script.dataset.staticLang||script.dataset.homeLang;
+  const pagePath=slug=>"/basecamp/"+(slug==="basecamp"?"":slug+"/");
+  const localized=(slug,lang)=>lang==="it"?pagePath(slug).replace("/basecamp/","/basecamp/it/"):pagePath(slug)+"?lang="+lang;
+  const home=lang=>fullHome.includes(lang)?(lang==="it"?"/":"/"+lang+"/"):localized("basecamp",lang);
+  const langMenu=()=>document.querySelectorAll("details.sw82-language a[lang],a[data-sw-lang]");
+  const configureMenu=()=>{
+    for(const a of langMenu()){
+      const lang=normalize(a.getAttribute("lang")||a.dataset.swLang);
+      if(!valid(lang))continue;
+      if(page)a.setAttribute("href",localized(page,lang));
+      a.dataset.swLang=lang;
+    }
+  };
+  document.addEventListener("click",event=>{
+    const a=event.target.closest("a[data-sw-lang],details.sw82-language a[lang]");
+    if(a)save(normalize(a.dataset.swLang||a.getAttribute("lang")));
+  });
+  if(page&&!staticLang){
+    let lang=preferred;
+    if(lang==="it"){
+      const u=new URL(localized(page,"it"),location.origin);
+      for(const [k,v] of query)if(k!=="lang")u.searchParams.set(k,v);
+      u.hash=location.hash; location.replace(u);return;
+    }
+    const rich=document.querySelector("#bc-rich")?.cloneNode(true);
+    if(lang!=="en"){
+      const template=document.querySelector("#bc-l-"+lang);
+      if(template){
+        document.title=template.dataset.title;
+        document.body.replaceChildren(template.content.cloneNode(true));
+        document.documentElement.lang=lang;
+        document.documentElement.dir=lang==="he"?"rtl":"ltr";
+      }else lang="en";
+    }
+    const fallback=document.querySelector("#bc-rich-fallback");
+    if(fallback&&rich){
+      const note=document.createElement("p");note.className="bc-notice";note.lang="en";
+      note.textContent="Detailed local guide available in English.";
+      rich.lang="en";rich.dir="ltr";fallback.replaceWith(note,rich);
+    }
+    // Keep an explicit language when moving between experience pages.
+    for(const a of document.querySelectorAll("a[href]")){
+      const u=new URL(a.getAttribute("href"),location.href);
+      if(u.origin!==location.origin)continue;
+      const match=u.pathname.match(/^\/basecamp\/(?:it\/)?(?:(ski|ride|drive|hike|explore|relax|partners)\/)?(?:index\.html)?$/);
+      if(match&&!a.closest("details.sw82-language")){
+        const target=new URL(localized(match[1]||"basecamp",lang),location.origin);
+        for(const [k,v] of u.searchParams)if(k!=="lang")target.searchParams.set(k,v);
+        target.hash=u.hash;a.href=target.pathname+target.search+target.hash;
+      }
+    }
+    const select=document.querySelector("#bc-lang");
+    if(select){select.value=lang;select.addEventListener("change",()=>{save(select.value);location.assign(localized(page,select.value))})}
+    if(location.hash)requestAnimationFrame(()=>{try{document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()}catch{}});
+  }
+  configureMenu();
+  // Keep the canonical homepage stable for crawlers and visitors arriving via a search result.
+  // Suggest the detected language instead of forcing a redirect.
+  if(script.dataset.homeLang==="it"&&!query.has("lang")&&preferred!=="it"){
+    const menu=document.querySelector("details.sw82-language");
+    if(menu){const link=document.createElement("a");link.className="bc-language-suggestion";
+      link.lang=preferred;link.dataset.swLang=preferred;link.href=home(preferred);
+      const names={en:"English",de:"Deutsch",fr:"Français",nl:"Nederlands",pl:"Polski",he:"עברית",da:"Dansk",sv:"Svenska",no:"Norsk",fi:"Suomi",es:"Español",cs:"Čeština",pt:"Português"};
+      link.textContent=names[preferred];link.title="Preferred language / Lingua preferita";
+      menu.insertAdjacentElement("afterend",link);}
+  }
 })();

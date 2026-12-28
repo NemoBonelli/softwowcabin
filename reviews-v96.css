@@ -17,3 +17,6 @@
 .sw96-rating-link:hover,.sw96-rating-link:focus-visible{border-color:#30453a;background:#fff}
 .sw96-review a:focus-visible,.sw96-rating-link:focus-visible{outline:2px solid #17334b;outline-offset:3px}
 @media(max-width:700px){.sw96-review{width:calc(100% - 28px);margin-bottom:40px;padding:16px;scroll-margin-top:100px}.sw96-review-head{gap:12px}.sw96-review-card{padding:16px}.sw96-review p{font-size:15px}.sw96-review-foot{align-items:flex-start;flex-direction:column}.sw96-rating-link{margin-block:15px 4px}}
+
+.sw96-review-card + .sw96-review-card{margin-top:16px}
+.sw96-individual-score{background:#17334b;color:#fff;border-radius:6px;padding:5px 9px;font-weight:800;font-size:14px;white-space:nowrap;margin-inline-start:auto}
