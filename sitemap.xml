@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://softwowcabin.com/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url><loc>https://softwowcabin.com/</loc><lastmod>2026-12-29</lastmod><image:image><image:loc>https://softwowcabin.com/hero.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/bedroom-wide.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/bedroom-desk.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/living.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/coffee-station.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/bathroom.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/assets/living-chaberton.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/assets/equipment-room-v81-2.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/assets/winter-view-snow-wide.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/complex-from-sauze-hi.webp</image:loc></image:image></url>
   <url><loc>https://softwowcabin.com/alpine-design/</loc></url>
   <url><loc>https://softwowcabin.com/bike-friendly/</loc></url>
   <url><loc>https://softwowcabin.com/de/getting-here/</loc></url>
@@ -13,7 +13,7 @@
   <url><loc>https://softwowcabin.com/en/ev-charging/</loc></url>
   <url><loc>https://softwowcabin.com/en/family-holidays/</loc></url>
   <url><loc>https://softwowcabin.com/en/getting-here/</loc></url>
-  <url><loc>https://softwowcabin.com/en/</loc></url>
+  <url><loc>https://softwowcabin.com/en/</loc><lastmod>2026-12-29</lastmod><image:image><image:loc>https://softwowcabin.com/hero.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/bedroom-wide.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/bedroom-desk.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/living.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/coffee-station.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/bathroom.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/assets/living-chaberton.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/assets/equipment-room-v81-2.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/assets/winter-view-snow-wide.webp</image:loc></image:image><image:image><image:loc>https://softwowcabin.com/complex-from-sauze-hi.webp</image:loc></image:image></url>
   <url><loc>https://softwowcabin.com/en/mountain-life/</loc></url>
   <url><loc>https://softwowcabin.com/en/ski-sauze-doulx/</loc></url>
   <url><loc>https://softwowcabin.com/en/summer-sauze-doulx/</loc></url>
@@ -44,20 +44,20 @@
   <url><loc>https://softwowcabin.com/ski-sauze-doulx/</loc></url>
   <url><loc>https://softwowcabin.com/summer-sauze-doulx/</loc></url>
   <url><loc>https://softwowcabin.com/basecamp/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/ski/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/ride/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/drive/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/hike/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/explore/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/relax/</loc></url>
+  <url><loc>https://softwowcabin.com/basecamp/ski/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/ride/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/drive/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/hike/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/explore/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/relax/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://softwowcabin.com/basecamp/partners/</loc></url>
   <url><loc>https://softwowcabin.com/basecamp/it/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/it/ski/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/it/ride/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/it/drive/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/it/hike/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/it/explore/</loc></url>
-  <url><loc>https://softwowcabin.com/basecamp/it/relax/</loc></url>
+  <url><loc>https://softwowcabin.com/basecamp/it/ski/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/it/ride/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/it/drive/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/it/hike/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/it/explore/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://softwowcabin.com/basecamp/it/relax/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://softwowcabin.com/basecamp/it/partners/</loc></url>
   <url><loc>https://softwowcabin.com/meteo/</loc></url>
   <url><loc>https://softwowcabin.com/en/meteo/</loc></url>
