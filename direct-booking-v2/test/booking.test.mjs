@@ -5,9 +5,9 @@ import { paymentService, checkoutParams, snapshotPayment } from '../payments.mjs
 import { createServer } from '../server.mjs';
 import { createServer as createNodeServer } from 'node:http';
 const DAY=86400000;
-function stay(days=60){
-  const start=isoDay(Date.parse(romeDay(Date.now()))+days*DAY),end=isoDay(Date.parse(start)+7*DAY);
-  return {requestId:'request-example-1',start,end,guests:2,taxable:2,email:'guest@example.invalid',guestName:'Example guest',stayCents:120000,taxCents:2800,calendarReviewed:true,sheetBlocked:true};
+function stay(days=60,nights=7){
+  const start=isoDay(Date.parse(romeDay(Date.now()))+days*DAY),end=isoDay(Date.parse(start)+nights*DAY);
+  return {requestId:'request-example-1',start,end,guests:2,taxable:2,email:'guest@example.invalid',guestName:'Example guest',stayCents:120000,taxCents:nights*400,calendarReviewed:true,sheetBlocked:true};
 }
 function signed(store,input=stay()){
   const o=store.create(input);store.ack(o.id);store.sign(o.id,'a'.repeat(64),'dummy test audit reference');return o;
@@ -77,15 +77,34 @@ test('bank transfer prevents double route and verifies exact amount',async()=>{
   s.bankPaid(o.id,'advance',op.amount,'test-ref');assert.equal(s.public(o.id).confirmed,true);
 });
 test('security uses manual capture only, and reports authorisation distinct from rental payment',async()=>{
-  const s=new Store(':memory:'),o=signed(s,stay(1)),stripe=fakeStripe(),p=paymentService(s,stripe,'https://sandbox.example.invalid');
+  const s=new Store(':memory:'),o=signed(s,stay(0,2)),stripe=fakeStripe(),p=paymentService(s,stripe,'https://sandbox.example.invalid');
   await assert.rejects(p.start(o.id,'security'),/Advance/);
   const advance=s.reserve(o.id,'advance','bank',()=>null);s.bankPaid(o.id,'advance',advance.amount,'test-ref');
   await p.start(o.id,'security');const op=s.last(o.id,'security'),params=JSON.parse(op.params);
   assert.equal(params.payment_intent_data.capture_method,'manual');
-  assert.deepEqual(params.allowed_payment_method_types,['card']);assert.equal(params.line_items[0].price_data.unit_amount,30000);
+  assert.deepEqual(params.allowed_payment_method_types,['card']);assert.equal(params.payment_method_options,undefined);assert.equal(params.line_items[0].price_data.unit_amount,30000);
   finish(stripe,op.session_id,'requires_capture');await p.event(evt(op.session_id,params.metadata));
   assert.equal(s.last(o.id,'security').state,'held');assert.equal(s.public(o.id).fullyPaid,true);
   finish(stripe,op.session_id,'canceled');await p.event(evt(op.session_id,params.metadata,'checkout.session.completed','evt_2'));assert.equal(s.last(o.id,'security').state,'released');
+});
+test('weekly hold disabled until extended authorisation capability verified',async()=>{
+  const s=new Store(':memory:'),o=signed(s,stay(1)),stripe=fakeStripe();
+  const advance=s.reserve(o.id,'advance','bank',()=>null);s.bankPaid(o.id,'advance',advance.amount,'test-ref');
+  const standard=paymentService(s,stripe,'https://sandbox.example.invalid');
+  await assert.rejects(standard.start(o.id,'security'),/cannot safely cover/);
+  assert.equal(s.last(o.id,'security'),undefined);
+  assert.equal(s.public(o.id).steps.find(x=>x.kind==='security').needsAlternative,true);
+  const extended=paymentService(s,stripe,'https://sandbox.example.invalid',{extendedAuthorization:true});
+  await extended.start(o.id,'security');
+  const op=s.last(o.id,'security'),params=JSON.parse(op.params);
+  assert.equal(params.payment_method_options.card.request_extended_authorization,'if_available');
+  assert.equal(s.public(o.id,Date.now(),true).steps.find(x=>x.kind==='security').needsAlternative,false);
+});
+test('rental Checkout permits selected eligible methods, never automatic capture of security',()=>{
+  const s=new Store(':memory:'),o=signed(s);
+  const params=checkoutParams('https://sandbox.example.invalid',o,'advance','test-id',o.data.advance,Date.now());
+  assert.deepEqual(params.allowed_payment_method_types,['card','link','bancontact','ideal','wero','p24']);
+  assert.equal(params.payment_intent_data.capture_method,undefined);
 });
 test('HTTP: private offer session, CSRF, invalid signatures and static guest page',async()=>{
   const store=new Store(':memory:'),o=signed(store),stripe=fakeStripe();
