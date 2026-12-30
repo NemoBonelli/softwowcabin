@@ -1,17 +1,20 @@
-import { SECURITY } from './core.mjs';
+import { SECURITY, securityEligibility } from './core.mjs';
 function line(name,amount){return {quantity:1,price_data:{currency:'eur',unit_amount:amount,product_data:{name}}};}
-export function checkoutParams(base,o,kind,opId,amount,now){
+export function checkoutParams(base,o,kind,opId,amount,now,{extendedAuthorization=false}={}){
   const d=o.data;
   const metadata={offer_id:o.id,operation_id:opId,kind,environment:'sandbox'};
   const params={mode:'payment',ui_mode:'hosted_page',origin_context:'web',integration_identifier:'softwow_hosted_qmavtpsk',client_reference_id:o.id,metadata,payment_intent_data:{metadata},currency:'eur',customer_email:d.email,locale:'auto',adaptive_pricing:{enabled:false},success_url:base+'/guest?payment=returned',cancel_url:base+'/guest?payment=cancelled',expires_at:Math.floor(Math.min(now+3600000,kind==='advance'?d.expires:Infinity)/1000)};
   if(params.expires_at-Math.floor(now/1000)<1800)throw Error('Offer nearly expired; contact host');
   const short=d.start+' – '+d.end;
   if(kind==='security'){
+    if(!securityEligibility(d,now,extendedAuthorization))throw Error('Security hold cannot safely cover the stay; contact host for a separately agreed alternative');
     params.line_items=[line('Refundable security authorisation / Cauzione '+short,SECURITY)];
     params.allowed_payment_method_types=['card'];
     params.payment_intent_data.capture_method='manual';
-    params.payment_method_options={card:{request_extended_authorization:'if_available'}};
+    if(extendedAuthorization)params.payment_method_options={card:{request_extended_authorization:'if_available'}};
   }else{
+    // Keep dynamic method selection within agreed eligible types. Wallets use card.
+    params.allowed_payment_method_types=['card','link','bancontact','ideal','wero','p24'];
     // Do not collect tourist tax in advance instalment, except for full payment.
     const all=kind==='advance'&&d.full;
     if(all) params.line_items=[line('Accommodation / Locazione '+short,d.stay),line('Final cleaning & linen / Pulizie',d.cleaning),...(d.tax?[line('Tourist tax / Imposta di soggiorno',d.tax)]:[])];
@@ -41,7 +44,7 @@ export function snapshotPayment(op,session){
   }
   return {sessionId:session.id,intentId:pi?.id||null,state,captureBefore,captured};
 }
-export function paymentService(store,stripe,base){
+export function paymentService(store,stripe,base,{extendedAuthorization=false}={}){
   const locks=new Map();
   async function serial(key,fn){
     const previous=locks.get(key)||Promise.resolve();
@@ -57,7 +60,7 @@ export function paymentService(store,stripe,base){
     });
   }
   async function start(id,kind){
-    const op=store.reserve(id,kind,'stripe',(o,k,key,amount,now)=>checkoutParams(base,o,k,key,amount,now));
+    const op=store.reserve(id,kind,'stripe',(o,k,key,amount,now)=>checkoutParams(base,o,k,key,amount,now,{extendedAuthorization}));
     if(['paid','bank_paid','held','captured'].includes(op.state))return {state:op.state};
     if(op.session_id){
       const fresh=await refresh(op.id,op.session_id);
