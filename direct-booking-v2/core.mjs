@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { partnerCode, partnerProfile, commissionCents } from './partners.mjs';
 
 export const CLEANING = 15000, SECURITY = 30000;
 const DAY=86400000;
@@ -28,7 +29,7 @@ export function pricedOffer(input,now=Date.now()){
   const total=stay+CLEANING+tax, subtotal=stay+CLEANING;
   const full=(start-date(romeDay(now)))/DAY<=30;
   const advance=full?total:Math.round(subtotal*.30);
-  const partner=String(input.partner||'').trim();check(/^[a-zA-Z0-9_-]{0,80}$/.test(partner),'Invalid partner reference');
+  const partner=partnerCode(input.partner||'');
   const expiry=now+24*3600000;
   return {requestId:input.requestId,guestName:input.guestName.trim(),email:input.email,start:input.start,end:input.end,guests:input.guests,taxable:input.taxable,nights,partner,stay,cleaning:CLEANING,tax,total,advance,balance:total-advance,full,expires:expiry,balanceDue:isoDay(start-30*DAY),created:now};
 }
@@ -55,15 +56,58 @@ export class Store{
       url TEXT, capture_before INTEGER, captured INTEGER, bank_ref TEXT,
       UNIQUE(offer_id,kind,attempt));
     CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS partners(code TEXT PRIMARY KEY, profile TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS partner_commissions(
+      offer_id TEXT PRIMARY KEY REFERENCES offers(id), received_rent INTEGER NOT NULL,
+      amount INTEGER NOT NULL, evidence TEXT NOT NULL, reviewed_at INTEGER NOT NULL);
     `);
   }
   tx(fn){this.db.exec('BEGIN IMMEDIATE');try{const r=fn();this.db.exec('COMMIT');return r;}catch(e){this.db.exec('ROLLBACK');throw e;}}
   create(input,now=Date.now()){
     const data=pricedOffer(input,now),id=randomUUID(),token=randomBytes(32).toString('base64url');
     return this.tx(()=>{
+      if(data.partner){
+        const profile=this.partner(data.partner);
+        // Freeze the mutually approved commercial terms, not user-supplied rate.
+        data.partnerAgreement=profile?.status==='approved'?{code:profile.code,rateBps:profile.rateBps,agreementRef:profile.agreementRef}:null;
+      }
       check(!this.db.prepare('SELECT id FROM offers WHERE revoked=0 AND start<? AND end>?').get(data.end,data.start),'An offer already reserves these nights; reconcile and revoke it first');
       this.db.prepare('INSERT INTO offers(id,token_hash,request_id,start,end,data) VALUES(?,?,?,?,?,?)').run(id,hash(token),data.requestId,data.start,data.end,JSON.stringify(data));
       return {id,token,data};
+    });
+  }
+  partner(code){
+    const row=this.db.prepare('SELECT profile FROM partners WHERE code=?').get(partnerCode(code));
+    return row?JSON.parse(row.profile):null;
+  }
+  setPartner(input){
+    const p=partnerProfile(input);
+    this.db.prepare('INSERT INTO partners VALUES(?,?) ON CONFLICT(code) DO UPDATE SET profile=excluded.profile').run(p.code,JSON.stringify(p));
+    return p;
+  }
+  reviewCommission(id,input,now=Date.now()){
+    return this.tx(()=>{
+      const o=this.get(id);check(o&&!o.revoked,'Offer is not active');
+      const d=o.data,a=d.partnerAgreement;
+      check(a&&a.code===d.partner,'No approved agreement frozen when offer was issued');
+      check(romeDay(now)>d.end,'Review after checkout day');
+      check(this.public(id,now).fullyPaid,'Rental not fully paid');
+      check(input.completed===true&&input.refundsReconciled===true,'Verify actual completed stay and all refunds');
+      check(Number.isSafeInteger(input.rentReceivedCents)&&input.rentReceivedCents>=0&&input.rentReceivedCents<=d.stay,'Reconcile only actual accommodation rent received');
+      const evidence=String(input.evidence||'').trim();check(evidence.length>=4&&evidence.length<=160,'Missing reconciliation reference');
+      check(!this.db.prepare('SELECT 1 FROM partner_commissions WHERE offer_id=?').get(id),'Commission already reviewed; reconcile adjustments separately');
+      const amount=commissionCents(input.rentReceivedCents,a.rateBps);
+      this.db.prepare('INSERT INTO partner_commissions VALUES(?,?,?,?,?)').run(id,input.rentReceivedCents,amount,evidence,now);
+      return {offerId:id,code:a.code,rateBps:a.rateBps,rentReceivedCents:input.rentReceivedCents,commissionCents:amount,status:'reviewed_not_paid'};
+    });
+  }
+  partnerReport(){
+    // Owner-only: no guest names, emails, access tokens or banking references.
+    return this.db.prepare('SELECT id,data,revoked FROM offers ORDER BY start').all().flatMap(o=>{
+      const d=JSON.parse(o.data);if(!d.partner)return [];
+      const c=this.db.prepare('SELECT received_rent,amount FROM partner_commissions WHERE offer_id=?').get(o.id);
+      const paid=this.public(o.id).fullyPaid,rate=d.partnerAgreement?.rateBps??null;
+      return [{offerId:o.id,requestId:d.requestId,partner:d.partner,start:d.start,end:d.end,rentCents:d.stay,rateBps:rate,estimatedCommissionCents:rate===null?null:commissionCents(d.stay,rate),commissionReviewedCents:c?.amount??null,status:o.revoked?'revoked':c?'reviewed_not_paid':rate===null?'no_approved_agreement':paid?'awaiting_stay_and_reconciliation':'awaiting_payment'}];
     });
   }
   get(id){const r=this.db.prepare('SELECT * FROM offers WHERE id=?').get(id);return r?{...r,data:JSON.parse(r.data)}:null;}
