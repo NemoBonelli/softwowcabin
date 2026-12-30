@@ -9,6 +9,22 @@
   const read=()=>{try{return localStorage.getItem(key)}catch{return null}};
   const save=x=>{if(valid(x))try{localStorage.setItem(key,x)}catch{}};
   const query=new URLSearchParams(location.search);
+  // Partner attribution travels only in the URL within the site and to the
+  // exact direct request form; no cookie, storage, analytics or OTA sharing.
+  const partner=(query.get("partner")||"").trim().toUpperCase();
+  const validPartner=/^[A-Z0-9_-]{1,80}$/.test(partner);
+  const ownOrigins=new Set([location.origin,"https://softwowcabin.com","https://www.softwowcabin.com"]);
+  const bookingPath="/macros/s/AKfycbzQvwWGOSg4akAiBopyhl7sfuUmqKNa5SrYvn95_wqDrSsQ0rOfncyGCwULNcChIv5O/exec";
+  function withPartner(href){
+    if(!validPartner||!href||href.startsWith("#"))return href;
+    let u;try{u=new URL(href,location.href)}catch{return href;}
+    const same=ownOrigins.has(u.origin)&&!/(?:\.[a-z0-9]+)$/i.test(u.pathname.replace(/index\.html$/i,""));
+    const booking=u.origin==="https://script.google.com"&&u.pathname===bookingPath;
+    if(!same&&!booking)return href;
+    // Explicit link parameters take precedence, e.g. a different campaign link.
+    if(!u.searchParams.has("partner"))u.searchParams.set("partner",partner);
+    return u.href;
+  }
   const explicit=normalize(query.get("lang"));
   const browser=(navigator.languages||[navigator.language]).map(normalize).find(valid)||"en";
   const preferred=valid(explicit)?explicit:valid(read())?read():browser;
@@ -66,7 +82,7 @@
       }
     }
     const select=document.querySelector("#bc-lang");
-    if(select){select.value=lang;select.addEventListener("change",()=>{save(select.value);location.assign(localized(page,select.value))})}
+    if(select){select.value=lang;select.addEventListener("change",()=>{save(select.value);location.assign(withPartner(localized(page,select.value)))})}
     if(location.hash)requestAnimationFrame(()=>{try{document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView()}catch{}});
   }
   configureMenu();
@@ -80,4 +96,5 @@
       link.textContent=names[preferred];link.title="Preferred language / Lingua preferita";
       menu.insertAdjacentElement("afterend",link);}
   }
+  if(validPartner)for(const a of document.querySelectorAll("a[href]")){const href=a.getAttribute("href");const tracked=withPartner(href);if(tracked!==href)a.setAttribute("href",tracked);}
 })();
