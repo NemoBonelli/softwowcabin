@@ -33,6 +33,13 @@ export function pricedOffer(input,now=Date.now()){
   return {requestId:input.requestId,guestName:input.guestName.trim(),email:input.email,start:input.start,end:input.end,guests:input.guests,taxable:input.taxable,nights,partner,stay,cleaning:CLEANING,tax,total,advance,balance:total-advance,full,expires:expiry,balanceDue:isoDay(start-30*DAY),created:now};
 }
 
+// Conservative planning window, not a promise of issuer validity. The actual
+// Stripe capture_before is authoritative and always checked after authorisation.
+export function securityEligibility(d,now=Date.now(),extendedAuthorization=false){
+  const requiredUntil=date(d.end)+DAY;
+  return requiredUntil<=now+(extendedAuthorization?29:4)*DAY;
+}
+
 export class Store{
   constructor(path){
     this.db=new DatabaseSync(path);
@@ -132,12 +139,14 @@ export class Store{
       this.db.prepare('UPDATE offers SET revoked=1 WHERE id=?').run(id);
     });
   }
-  public(id,now=Date.now()){
+  public(id,now=Date.now(),extendedAuthorization=false){
     const o=this.get(id),d=o.data;
     const steps=['advance','balance','security'].map(kind=>{
       const p=this.last(id,kind);
       let allowed=false;try{this.stage(id,kind,now);allowed=true;}catch{}
-      return {kind,amount:kind==='advance'?d.advance:kind==='balance'?d.balance:SECURITY,allowed,state:p?.state||'not_started',captureBefore:p?.capture_before||null,coverageOk:kind==='security'&&p?.state==='held'?Boolean(p.capture_before&&p.capture_before*1000>=date(d.end)+DAY):null,captured:p?.captured||null};
+      const needsAlternative=kind==='security'&&!securityEligibility(d,now,extendedAuthorization)&&(!p||['failed','expired','released'].includes(p.state));
+      if(needsAlternative)allowed=false;
+      return {kind,amount:kind==='advance'?d.advance:kind==='balance'?d.balance:SECURITY,allowed,needsAlternative,state:p?.state||'not_started',captureBefore:p?.capture_before||null,coverageOk:kind==='security'&&p?.state==='held'?Boolean(p.capture_before&&p.capture_before*1000>=date(d.end)+DAY):null,captured:p?.captured||null};
     });
     const first=this.last(id,'advance'),second=this.last(id,'balance');
     return {id,guestName:d.guestName,start:d.start,end:d.end,guests:d.guests,nights:d.nights,stay:d.stay,cleaning:d.cleaning,tax:d.tax,total:d.total,advance:d.advance,balance:d.balance,balanceDue:d.balanceDue,expires:d.expires,acknowledged:!!o.read_at,signed:!!o.signed_at,confirmed:done(first?.state),fullyPaid:done(first?.state)&&(d.balance===0||done(second?.state)),steps};
