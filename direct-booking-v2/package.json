@@ -1,0 +1,8 @@
+{
+  "name": "soft-wow-direct-booking-sandbox",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {"start": "node server.mjs", "test": "node --test", "admin": "node admin.mjs"},
+  "dependencies": {"stripe": "23.4.0"}
+}
