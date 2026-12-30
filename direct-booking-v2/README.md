@@ -6,11 +6,11 @@
 1. Guest requests dates through the current Google Apps Script.
 2. Owner checks all OTA calendars fresh, confirms rates and tax exemptions, and reserves dates in existing Google Sheet **Blocchi** before making an offer. This is intentionally a manual checkpoint; iCal alone cannot guarantee instant availability. Do not invent a confirmation in the existing Sheet.
 3. Owner creates a private offer using a JSON file in a non-public directory. Use actual host-approved rates, not unverified live OTA prices. Cleaning is fixed at EUR 150. The existing authorised 15% reference-rate discount is not overwritten by this service.
-4. Send unique offer link and personalised bilateral agreement privately. The guest acknowledges reading; use an external signature provider and retain both parties' signed PDF and evidence. Until owner verifies signature, no payment can be initiated.
+4. Send unique offer link and personalised bilateral agreement privately. The guest acknowledges reading; generate a private personalised printable HTML draft, then use an external signature provider and retain both parties' signed PDF and evidence. Until owner verifies signature, no payment can be initiated.
 5. Stripe Checkout serves eligible cards/wallets; the server computes all monetary values. Apple Pay/Google Pay are displayed by Stripe only if device, browser, card and dashboard allow; they are not simulated as real buttons in the guest app.
 6. 30% of rent + cleaning if booking more than 30 days ahead, otherwise full stay including tourist tax. Remaining balance plus tax due at 30 days. Payment confirmed only after signed webhook and freshly retrieved Stripe objects. Bank transfer alternative reserves the same operation and must be reconciled manually. Use test bank instructions only. Stripe dynamically selects eligible cards/wallets and local methods from an explicit allow-list (card, Link, Bancontact, iDEAL/Wero, P24); no PayPal, Satispay or instalment lending.
 7. Guest personally initiates a separate EUR 300 card authorisation within one day before check-in. Manual capture. Extended authorisation is disabled by default; enable only after Stripe confirms eligibility. Standard authorisation is offered only for short stays with a conservative four-day planning window through the end of the day following check-out. Longer stays require a separately agreed alternative until extended authorisation is verified. Check actual Stripe validity `capture_before`; if not long enough beyond checkout, cancel the hold in Stripe Dashboard and agree an alternative before arrival. No automatic charge or capture. Inspect promptly and cancel/release in Dashboard if no damage. Any documented, lawful capture is an explicit owner decision, not a feature triggered by the app. No fallback is automatic.
-8. Owner reads status and reconciles the initial reservation in the existing Sheet, moving from manual block to confirmed booking carefully (never leave gaps). Manually send confirmation and account for partner referrals; partner reference is recorded from the approved offer. Do not pay partners automatically. Send balance and hold reminders manually until automation is implemented.
+8. Owner reads status and reconciles the initial reservation in the existing Sheet, moving from manual block to confirmed booking carefully (never leave gaps). Manually send confirmation and account for partner referrals; partner reference is recorded from the approved offer. An owner-approved partner profile freezes its agreed commission rate when an offer is created. Only the accommodation rent actually received is eligible, after the completed stay and reconciliation of refunds; no automatic payout. Send balance and hold reminders manually until automation is implemented.
 
 ## Sandbox setup
 Use Node 24, a small HTTPS host with persistent encrypted-at-rest storage, single application process, backups and app access controls. Put private DB outside GitHub Pages/web root (permissions 0600; backing disk encryption and access are a hosting responsibility). Use Stripe’s restricted **sandbox** API key and a dedicated endpoint signing secret stored in a secrets manager, never in the repo or chat. Set `PUBLIC_BASE_URL` (HTTPS origin with no path), `BOOKING_DB`, `PORT` if needed. Only after eligibility is verified, set `STRIPE_EXTENDED_AUTHORIZATION=verified` or `STRIPE_GOOGLE_PAY=verified` respectively. Both default off. Optional `TEST_BANK_IBAN` and `TEST_BANK_PAYEE` are fictitious sandbox data only. Do not expose backend files through a static server.
@@ -34,21 +34,37 @@ Private JSON example (fictional data, adjust dates and amount; do not commit act
 
 ```sh
 npm run admin -- offer private/offer.json
+npm run admin -- contract-draft OFFER_ID private/contract-fields.json
 npm run admin -- signature OFFER_ID private/signed-contract.pdf SIGNATURE_AUDIT_REFERENCE
 npm run admin -- status OFFER_ID
 npm run admin -- bank-received OFFER_ID advance 40500 TEST_RECONCILIATION_REFERENCE
 npm run admin -- revoke OFFER_ID
 ```
 
-The signature command only records verified evidence; it does not verify PDF signatures. Test-only acknowledgement may happen before or after owner evidence verification, but payment requires both. Copy guest link using secure email; its fragment holds a random access token, exchanged for an HttpOnly, SameSite=Lax cookie. Never log the token. To reissue access after loss, handle securely; no recovery flow provided. Keep guest communications separate from source.
+The contract-draft command produces a local, private, printable HTML with booking amounts and parties filled in; it is visibly marked unapproved and is not signed. Keep the output in the private DB directory, review the content and print/export to PDF before passing it to a reviewed signature process. The signature command only records verified evidence; it does not verify PDF signatures. Test-only acknowledgement may happen before or after owner evidence verification, but payment requires both. Copy guest link using secure email; its fragment holds a random access token, exchanged for an HttpOnly, SameSite=Lax cookie. Never log the token. To reissue access after loss, handle securely; no recovery flow provided. Keep guest communications separate from source.
 
 ## Actual Stripe sandbox verification — 30 December 2026
 
 - Real hosted Checkout creation: EUR 1,378 fictional total (EUR 1,200 rent, EUR 150 cleaning, EUR 28 tax). The selected method allow-list was accepted by Stripe.
 - Apple Pay was enabled and visible on the actual hosted card Checkout; Google Pay was unavailable in the connected sandbox configuration. Wallet payments themselves remain to be tested on eligible devices.
 - A request for extended authorisation returned an account-ineligible error. Standard manual-capture Checkout was created and completed using a Stripe test Visa; the payment intent returned `requires_capture`, EUR 300 capturable, EUR 0 received, and capture deadline 6 January 2027 at 13:50 UTC. No real money moved. The test hold is uncaptured; release or let the sandbox authorisation expire. A successful test of one card does not guarantee validity for every card or live account.
-- Full-rental Checkout was created but not paid; end-to-end webhook integration is not yet deployed. Ten local mock tests pass.
+- Full-rental Checkout was created but not paid; end-to-end webhook integration is not yet deployed. Sixteen local tests pass, including partner and document generation tests.
 - Existing quote migration procedure: [APPS_SCRIPT_MIGRATION.md](APPS_SCRIPT_MIGRATION.md).
+
+## Partner attribution and private agreement registry
+
+The public site passes the simple partner code in the URL from a referral to other same-site pages and the exact existing request form. No tracking cookie is created and the code is never added to OTA links. It is not a discount code, and by itself proves no right to commission. Apps Script must still be verified/deployed to preserve the code on the request row, and the owner must reconcile the source and agreed conditions. Example private configuration (fictional partner):
+```json
+{"code":"EXAMPLE-PARTNER","name":"Example Partner","rateBps":1000,"status":"proposed","agreementRef":""}
+```
+```sh
+npm run admin -- partner-set private/partner.json
+npm run admin -- partner-report
+npm run admin -- commission-review OFFER_ID private/reconciliation.json
+```
+- The rate uses basis points (1000 = 10%, 1500 = 15%). Do not set approved status without the owner's documented agreement reference. A proposed or unrecognised code has no automatic commission. Rate changes apply to future offers only.
+- Private reconciliation example: `{"completed":true,"refundsReconciled":true,"rentReceivedCents":120000,"evidence":"fictional reconciliation"}`. Review checks that the stay has ended, rental payments have settled and the approved agreement was frozen when the offer issued. Never pay automatically; review separately if later adjustments or disputes occur. Contact data and booking details never belong in the repository.
+- Private contract field example: `{"landlord":"Fictional parties and required details","tenantDetails":"Fictional required identifying and address details","property":"Fictional verified address and cadastral references","checkInTime":"16:00","checkOutTime":"10:00","taxNote":"Fictional verified tax/exemptions","privacyNotice":"Approved notice version/reference"}`. The output is a private draft, not proof of signature. Do not use real identity-document images in this project.
 
 ## Before launch — non-negotiable gates
 - Verify live account eligibility for individual non-business rentals and extended authorization before requesting or using live credentials.
