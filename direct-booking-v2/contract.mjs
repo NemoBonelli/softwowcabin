@@ -24,7 +24,9 @@ export function contractDraft(offer,fields){
     'Totale soggiorno / Total stay':fmt(d.total),
     'Acconto / Advance':fmt(d.advance)+' · '+new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',dateStyle:'short',timeStyle:'short'}).format(d.expires),
     'Saldo + imposta / Balance + tourist tax':d.balance?fmt(d.balance)+' · '+d.balanceDue:'EUR 0 — included in full initial payment',
-    'Versione / Version':'2026-12-30 — BOZZA / DRAFT'
+    'Modalità cauzione / Security method':fields.securityMethod?clean(fields.securityMethod,'agreed security method'):'DA CONCORDARE / TO BE AGREED BEFORE SIGNING',
+    'Allegati / Attachments':fields.attachments?clean(fields.attachments,'dated attachment references'):'DA ALLEGARE / PROVIDE BEFORE SIGNING',
+    'Versione / Version':'2026-12-30 rev02 — BOZZA / DRAFT'
   };
   return template.split('\n').map(line=>{
     if(!line.startsWith('| '))return line;
