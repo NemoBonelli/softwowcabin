@@ -33,6 +33,13 @@ export function createServer({store,stripe,webhookSecret,base,bankIban='',bankPa
       }
       const o=store.token(cookie(req));if(!o)return send(res,401,{error:'Open your private offer link'});
       if(req.method==='GET'&&path==='/api/offer')return send(res,200,{...store.public(o.id,Date.now(),extendedAuthorization),googlePay,bankEnabled:!!(bankIban&&bankPayee)});
+      if(req.method==='GET'&&path==='/api/demo-agreement')return send(res,200,store.demoAgreement(o.id));
+      if(req.method==='POST'&&path==='/api/accept-and-checkout'){
+        const v=await json(req);
+        if(v.accepted!==true||typeof v.digest!=='string')return send(res,400,{error:'Agreement acknowledgement required'});
+        store.acceptDemo(o.id,v.digest);
+        return send(res,200,await pay.start(o.id,'advance'));
+      }
       if(req.method==='POST'&&path==='/api/ack'){
         const v=await json(req);if(v.read!==true||v.terms!==true||v.security!==true)return send(res,400,{error:'All acknowledgements required'});
         store.ack(o.id);return send(res,200,{ok:true});
@@ -59,6 +66,6 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const db=resolve(process.env.BOOKING_DB||'data/booking.sqlite');mkdirSync(dirname(db),{recursive:true,mode:0o700});
   const Stripe=(await import('stripe')).default;
   const stripe=new Stripe(key,{apiVersion:'2026-12-16.endive',maxNetworkRetries:2});
-  const store=new Store(db);chmodSync(db,0o600);
+  const store=new Store(db,{simpleSandbox:process.env.SIMPLE_SANDBOX_CHECKOUT==='true'});chmodSync(db,0o600);
   createServer({store,stripe,webhookSecret:secret,base:base.replace(/\/$/,''),bankIban:process.env.TEST_BANK_IBAN||'',bankPayee:process.env.TEST_BANK_PAYEE||'',extendedAuthorization:process.env.STRIPE_EXTENDED_AUTHORIZATION==='verified',googlePay:process.env.STRIPE_GOOGLE_PAY==='verified'}).listen(Number(process.env.PORT||3000),()=>console.log('Soft Wow Cabin sandbox server listening'));
 }

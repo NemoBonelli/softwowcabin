@@ -2,7 +2,7 @@ import { SECURITY, securityEligibility } from './core.mjs';
 function line(name,amount){return {quantity:1,price_data:{currency:'eur',unit_amount:amount,product_data:{name}}};}
 export function checkoutParams(base,o,kind,opId,amount,now,{extendedAuthorization=false}={}){
   const d=o.data;
-  const metadata={offer_id:o.id,operation_id:opId,kind,environment:'sandbox'};
+  const metadata={offer_id:o.id,operation_id:opId,kind,environment:'sandbox',...(d.partner?{partner_code:d.partner}:{} )};
   const params={mode:'payment',ui_mode:'hosted_page',origin_context:'web',integration_identifier:'softwow_hosted_qmavtpsk',client_reference_id:o.id,metadata,payment_intent_data:{metadata},currency:'eur',customer_email:d.email,locale:'auto',adaptive_pricing:{enabled:false},success_url:base+'/guest?payment=returned',cancel_url:base+'/guest?payment=cancelled',expires_at:Math.floor(Math.min(now+3600000,kind==='advance'?d.expires:Infinity)/1000)};
   if(params.expires_at-Math.floor(now/1000)<1800)throw Error('Offer nearly expired; contact host');
   const short=d.start+' – '+d.end;

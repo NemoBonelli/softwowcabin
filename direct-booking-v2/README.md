@@ -74,3 +74,15 @@ npm run admin -- commission-review OFFER_ID private/reconciliation.json
 - Implement secure notification and signature-document handling, automated reminders and receipt/tax reporting. Complete admin role/authentication, refund/cancellation/dispute handling, expiry jobs, and security-deposit refund fallback. Current code has no automated capture, cancellation penalty, payout or actual refund.
 - Test with real **sandbox** Stripe API, eligible Apple Pay/Google Pay and bank flow, declined card, SCA, authorization expiry, async payments, partial lawful manual capture/release, failure/retry, and duplicate/out-of-order webhooks; confirm real dashboard configuration. The included Node tests use a mock Stripe adapter, not live API.
 - Verify every current quote, cancellation policy, tax and cleaning description across languages; do not claim OTA savings against unverified personalized prices.
+
+## 1 January 2027 — Direct Booking 1.0 simplified checkout
+
+Separate, opt-in **fictional sandbox rehearsal**. Set `SIMPLE_SANDBOX_CHECKOUT=true` consistently in the admin and server processes; set a separate private database. The default signature-gated workflow remains unchanged. This mode refuses non-`example.invalid` email addresses, only runs on test Stripe configuration, and does not create legal signatures. Use a short-lived host-approved fictional offer. It models the user-approved 30% advance, balance at 14 days, €150 cleaning, separate tourist tax and security €300. The regular draft still has a 30-day policy and must be reconciled with the final agreed cancellation schedule before launch.
+
+- One checkbox and “Accept and pay” action, with bilingual downloadable test summary; no separate signature provider or OTP in the rehearsal.
+- Acceptance records immutable document text, version, SHA-256 digest and timestamp in SQLite; mismatched versions are rejected and repeated checkout requests reuse one Stripe operation.
+- Keep the partner code frozen in the offer, forwarded in Checkout and PaymentIntent metadata. Existing approved partner-rate snapshots and post-stay commission reconciliation are retained. The guest sees no commission information. Unknown/proposed codes do not qualify for payment.
+- Security is only offered close to arrival and independently of the booking cost. No automated capture or partner payout.
+- The API returns confirmation only once a verified Stripe webhook and fresh Stripe retrieval establish settlement.
+
+**Still blocked for live use:** current Apps Script editor/source access, quote and calendar bridge, authoritative atomic calendar hold and OTA reconciliation, configured HTTPS sandbox and signed webhook endpoint, actual email/PDF delivery, approved contract and specific consent mechanism (including cancellation and privacy), live Stripe eligibility and Google Pay capability, and confirmation of applicable tourist tax. The existing public requester still requires manual confirmation. Never set the demo flag for live use or real guests. No production deployment is performed by this commit.

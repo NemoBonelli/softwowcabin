@@ -1,10 +1,12 @@
 import { DatabaseSync } from 'node:sqlite';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { hash } from './core-hash.mjs';
+import { simpleAgreement } from './simple-agreement.mjs';
 import { partnerCode, partnerProfile, commissionCents } from './partners.mjs';
 
 export const CLEANING = 15000, SECURITY = 30000;
 const DAY=86400000;
-export const hash = s => createHash('sha256').update(s).digest('hex');
+export { hash };
 export const isoDay = ms => new Date(ms).toISOString().slice(0,10);
 export const romeDay = ms => new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(ms);
 const date = s => {
@@ -15,7 +17,7 @@ const cents = v => {if(!Number.isSafeInteger(v)||v<0||v>10000000)throw Error('In
 const check = (v,m) => {if(!v)throw Error(m);};
 const done = s => ['paid','bank_paid'].includes(s);
 const final = s => ['paid','bank_paid','released','captured','expired','failed'].includes(s);
-export function pricedOffer(input,now=Date.now()){
+export function pricedOffer(input,now=Date.now(),balanceDays=30){
   const start=date(input.start),end=date(input.end),nights=(end-start)/DAY;
   check(input.calendarReviewed===true&&input.sheetBlocked===true,'Verify availability and reserve dates in the existing Sheet first');
   check(nights>=1&&nights<=30&&input.start>=romeDay(now),'Invalid stay');
@@ -27,11 +29,11 @@ export function pricedOffer(input,now=Date.now()){
   const stay=cents(input.stayCents);check(stay>0,'Missing accommodation price');
   const tax=cents(input.taxCents);check(tax===Math.min(nights,12)*input.taxable*200,'Confirm current municipal tax or exemption before issue');
   const total=stay+CLEANING+tax, subtotal=stay+CLEANING;
-  const full=(start-date(romeDay(now)))/DAY<=30;
+  const full=(start-date(romeDay(now)))/DAY<=balanceDays;
   const advance=full?total:Math.round(subtotal*.30);
   const partner=partnerCode(input.partner||'');
   const expiry=now+24*3600000;
-  return {requestId:input.requestId,guestName:input.guestName.trim(),email:input.email,start:input.start,end:input.end,guests:input.guests,taxable:input.taxable,nights,partner,stay,cleaning:CLEANING,tax,total,advance,balance:total-advance,full,expires:expiry,balanceDue:isoDay(start-30*DAY),created:now};
+  return {requestId:input.requestId,guestName:input.guestName.trim(),email:input.email,start:input.start,end:input.end,guests:input.guests,taxable:input.taxable,nights,partner,stay,cleaning:CLEANING,tax,total,advance,balance:total-advance,full,expires:expiry,balanceDue:isoDay(start-balanceDays*DAY),created:now};
 }
 
 // Conservative planning window, not a promise of issuer validity. The actual
@@ -42,7 +44,8 @@ export function securityEligibility(d,now=Date.now(),extendedAuthorization=false
 }
 
 export class Store{
-  constructor(path){
+  constructor(path,{simpleSandbox=false}={}){
+    this.simpleSandbox=simpleSandbox;
     this.db=new DatabaseSync(path);
     this.db.exec('PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON');
     this.db.exec(`CREATE TABLE IF NOT EXISTS offers(
@@ -56,6 +59,7 @@ export class Store{
       url TEXT, capture_before INTEGER, captured INTEGER, bank_ref TEXT,
       UNIQUE(offer_id,kind,attempt));
     CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS sandbox_acceptances(offer_id TEXT PRIMARY KEY REFERENCES offers(id), version TEXT NOT NULL, digest TEXT NOT NULL, document TEXT NOT NULL, accepted_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS partners(code TEXT PRIMARY KEY, profile TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS partner_commissions(
       offer_id TEXT PRIMARY KEY REFERENCES offers(id), received_rent INTEGER NOT NULL,
@@ -64,8 +68,10 @@ export class Store{
   }
   tx(fn){this.db.exec('BEGIN IMMEDIATE');try{const r=fn();this.db.exec('COMMIT');return r;}catch(e){this.db.exec('ROLLBACK');throw e;}}
   create(input,now=Date.now()){
-    const data=pricedOffer(input,now),id=randomUUID(),token=randomBytes(32).toString('base64url');
+    const data=pricedOffer(input,now,this.simpleSandbox?14:30),id=randomUUID(),token=randomBytes(32).toString('base64url');
     return this.tx(()=>{
+      if(this.simpleSandbox)check(/@example\.invalid$/i.test(data.email),'Simple checkout is for fictional sandbox guests only');
+      data.simpleDemo=this.simpleSandbox;
       if(data.partner){
         const profile=this.partner(data.partner);
         // Freeze the mutually approved commercial terms, not user-supplied rate.
@@ -121,8 +127,21 @@ export class Store{
     const o=this.get(id);check(o&&!o.revoked&&now<o.data.expires&&!o.signed_at,'Invalid offer or signature already recorded');
     this.db.prepare('UPDATE offers SET contract_hash=?,contract_ref=?,signed_at=? WHERE id=?').run(contractHash,ref,now,id);
   }
+  demoAgreement(id){
+    const o=this.get(id);check(this.simpleSandbox&&o?.data.simpleDemo&&!o.revoked,'Demo unavailable');
+    return simpleAgreement(o);
+  }
+  acceptDemo(id,digest,now=Date.now()){
+    return this.tx(()=>{
+      const o=this.get(id),doc=this.demoAgreement(id);
+      check(now<o.data.expires&&digest===doc.digest,'Expired or changed terms');
+      this.db.prepare('INSERT OR IGNORE INTO sandbox_acceptances VALUES(?,?,?,?,?)').run(id,doc.version,doc.digest,doc.document,now);
+      this.ack(id,now);
+    });
+  }
+  demoAccepted(id){return !!this.db.prepare('SELECT 1 FROM sandbox_acceptances WHERE offer_id=?').get(id);}
   stage(id,kind,now=Date.now()){
-    const o=this.get(id);check(o&&!o.revoked&&o.read_at&&o.signed_at,'Contract signature and reading acknowledgement required');
+    const o=this.get(id);check(o&&!o.revoked&&o.read_at&&(o.signed_at||(this.simpleSandbox&&o.data.simpleDemo&&this.demoAccepted(id))),'Contract signature and reading acknowledgement required');
     const d=o.data,advance=this.last(id,'advance'),balance=this.last(id,'balance');
     if(kind==='advance'){
       check(now<d.expires||done(advance?.state),'Offer expired');
@@ -193,6 +212,6 @@ export class Store{
       return {kind,amount:kind==='advance'?d.advance:kind==='balance'?d.balance:SECURITY,allowed,needsAlternative,state:p?.state||'not_started',captureBefore:p?.capture_before||null,coverageOk:kind==='security'&&p?.state==='held'?Boolean(p.capture_before&&p.capture_before*1000>=date(d.end)+DAY):null,captured:p?.captured||null};
     });
     const first=this.last(id,'advance'),second=this.last(id,'balance');
-    return {id,guestName:d.guestName,start:d.start,end:d.end,guests:d.guests,nights:d.nights,stay:d.stay,cleaning:d.cleaning,tax:d.tax,total:d.total,advance:d.advance,balance:d.balance,balanceDue:d.balanceDue,expires:d.expires,acknowledged:!!o.read_at,signed:!!o.signed_at,confirmed:done(first?.state),fullyPaid:done(first?.state)&&(d.balance===0||done(second?.state)),steps};
+    return {id,guestName:d.guestName,start:d.start,end:d.end,guests:d.guests,nights:d.nights,stay:d.stay,cleaning:d.cleaning,tax:d.tax,total:d.total,advance:d.advance,balance:d.balance,balanceDue:d.balanceDue,expires:d.expires,acknowledged:!!o.read_at,signed:!!o.signed_at,simpleDemo:!!(this.simpleSandbox&&d.simpleDemo),demoAccepted:this.demoAccepted(id),confirmed:done(first?.state),fullyPaid:done(first?.state)&&(d.balance===0||done(second?.state)),steps};
   }
 }

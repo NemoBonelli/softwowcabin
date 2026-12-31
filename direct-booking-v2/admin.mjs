@@ -4,7 +4,7 @@ import { Store, hash } from './core.mjs';
 import { partnerLink } from './partners.mjs';
 import { contractDraft, printContractHtml } from './contract.mjs';
 const db=resolve(process.env.BOOKING_DB||'data/booking.sqlite');mkdirSync(dirname(db),{recursive:true,mode:0o700});
-const store=new Store(db);chmodSync(db,0o600);
+const store=new Store(db,{simpleSandbox:process.env.SIMPLE_SANDBOX_CHECKOUT==='true'});chmodSync(db,0o600);
 const [cmd,id,extra,other]=process.argv.slice(2);
 try{
   if(cmd==='offer'){

@@ -121,3 +121,50 @@ test('HTTP: private offer session, CSRF, invalid signatures and static guest pag
     assert.equal((await fetch(base+'/webhook',{method:'POST',body:'{}'})).status,400);
   }finally{await new Promise(r=>server.close(r));}
 });
+
+test('simple test flow: fictional guest only, 14 day balance and frozen agreement; no real signature claimed',async()=>{
+ const s=new Store(':memory:',{simpleSandbox:true});
+ assert.throws(()=>s.create({...stay(20),email:'actual@example.com'}),/fictional/);
+ const o=s.create({...stay(20),partner:'ELECTRICTRIPS'});
+ assert.equal(o.data.balanceDue,isoDay(Date.parse(o.data.start)-14*DAY));
+ assert.equal(o.data.advance,40500);
+ assert.throws(()=>s.stage(o.id,'advance'),/signature/);
+ const agreement=s.demoAgreement(o.id);
+ assert.throws(()=>s.acceptDemo(o.id,'wrong'),/changed terms/);
+ s.acceptDemo(o.id,agreement.digest);
+ assert.equal(s.public(o.id).signed,false);
+ assert.equal(s.public(o.id).demoAccepted,true);
+ assert.equal(s.public(o.id).steps[0].allowed,true);
+ const stripe=fakeStripe(),p=paymentService(s,stripe,'https://sandbox.example.invalid');
+ await p.start(o.id,'advance');await p.start(o.id,'advance');
+ const op=s.last(o.id,'advance');
+ assert.equal(JSON.parse(op.params).metadata.partner_code,'ELECTRICTRIPS');
+ assert.equal(stripe.stats(),1);assert.equal(s.public(o.id).confirmed,false);
+ finish(stripe,op.session_id);await p.event(evt(op.session_id,JSON.parse(op.params).metadata));
+ assert.equal(s.public(o.id).confirmed,true);
+ s.simpleSandbox=false;assert.throws(()=>s.stage(o.id,'balance'),/signature/);
+});
+
+test('HTTP simple checkout requires private cookie, exact agreement consent and signed webhook',async()=>{
+ const store=new Store(':memory:',{simpleSandbox:true}),o=store.create(stay(20)),stripe=fakeStripe();
+ const socket=createNodeServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
+ const base='http://127.0.0.1:'+port,server=createServer({store,stripe,webhookSecret:'mock',base,secure:false});
+ await new Promise(r=>server.listen(port,'127.0.0.1',r));
+ try{
+  assert.equal((await fetch(base+'/api/demo-agreement')).status,401);
+  const a=await fetch(base+'/api/session',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({token:o.token})});
+  const cookie=a.headers.get('set-cookie').split(';')[0];
+  const terms=await (await fetch(base+'/api/demo-agreement',{headers:{cookie}})).json();
+  const post=payload=>fetch(base+'/api/accept-and-checkout',{method:'POST',headers:{origin:base,cookie,'content-type':'application/json'},body:JSON.stringify(payload)});
+  assert.equal((await post({accepted:false,digest:terms.digest})).status,400);
+  assert.equal((await post({accepted:true,digest:'stale'})).status,409);
+  assert.equal(stripe.stats(),0);
+  assert.equal((await post({accepted:true,digest:terms.digest})).status,200);
+  assert.equal((await post({accepted:true,digest:terms.digest})).status,200);
+  assert.equal(stripe.stats(),1);assert.equal(store.public(o.id).confirmed,false);
+  const op=store.last(o.id,'advance');finish(stripe,op.session_id);
+  const e=evt(op.session_id,JSON.parse(op.params).metadata);
+  const hook=()=>fetch(base+'/webhook',{method:'POST',headers:{'stripe-signature':'mock-valid'},body:JSON.stringify(e)});
+  assert.equal((await hook()).status,200);assert.equal((await hook()).status,200);assert.equal(store.public(o.id).confirmed,true);
+ }finally{await new Promise(r=>server.close(r));}
+});
