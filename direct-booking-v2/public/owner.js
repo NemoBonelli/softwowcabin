@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let key='',quoted=null;
+let key='',quoted=null,bridgeEnabled=false;
 const money=c=>new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(c/100);
 const text=(tag,value,cls)=>{const a=document.createElement(tag);a.textContent=value;if(cls)a.className=cls;return a;};
 const msg=value=>{$('message').textContent=value;};
@@ -14,9 +14,15 @@ function input(){return {requestId:$('request').value,start:$('start').value,end
 async function api(path,body){const r=await fetch('/api/owner/'+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Operazione non disponibile.');return d;}
 function showOffers(rows){
  const out=$('offers');out.replaceChildren();if(!rows.length){out.append(text('p','Nessuna offerta emessa.'));return;}
- for(const r of rows){const row=document.createElement('article');row.className='offer';const left=document.createElement('div'),center=document.createElement('div'),right=document.createElement('div');left.append(text('strong',r.guestName),text('p',r.start+' → '+r.end),text('p',r.requestId+(r.partner?' · '+r.partner:'')));center.append(text('strong',money(r.total)),text('p','Acconto: '+money(r.advance)),text('p','Saldo: '+money(r.balance)));right.append(text('strong',r.revoked?'Revocata':r.fullyPaid?'Pagata':r.confirmed?'Acconto verificato':'Offerta in attesa','status'),text('p','Valida fino al '+new Date(r.expires).toLocaleString('it-IT')));row.append(left,center,right);out.append(row);}
+ for(const r of rows){const row=document.createElement('article');row.className='offer';const left=document.createElement('div'),center=document.createElement('div'),right=document.createElement('div');left.append(text('strong',r.guestName),text('p',r.start+' → '+r.end),text('p',r.requestId+(r.partner?' · '+r.partner:'')));center.append(text('strong',money(r.total)),text('p','Acconto: '+money(r.advance)),text('p','Saldo: '+money(r.balance)));right.append(text('strong',r.revoked?'Revocata':r.fullyPaid?'Pagata':r.confirmed?'Acconto verificato':'Offerta in attesa','status'),text('p','Valida fino al '+new Date(r.expires).toLocaleString('it-IT')));if(r.bridgeLinked){
+ right.append(text('p',r.sheetConfirmed?'Foglio sincronizzato':r.confirmed?'Da riconciliare nel foglio':'Blocco di prova registrato'));
+ if(r.confirmed&&!r.sheetConfirmed){const reconcile=text('button','Conferma nel foglio','secondary');reconcile.addEventListener('click',async()=>{reconcile.disabled=true;try{await api('reconcile',{offerId:r.id});showOffers(await api('offers'));msg('Conferma di prova sincronizzata.');}catch(e){msg(e.message);reconcile.disabled=false;}});right.append(reconcile);}
+ }row.append(left,center,right);out.append(row);}
 }
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();key=$('key').value;try{showOffers(await api('offers'));$('login').hidden=true;$('workspace').hidden=false;$('key').value='';msg('');}catch{key='';msg('Accesso non riuscito.');}});
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();key=$('key').value;try{showOffers(await api('offers'));bridgeEnabled=(await api('config')).bridgeEnabled;$('importBox').hidden=!bridgeEnabled;if(bridgeEnabled)$('blockLabel').textContent='Autorizzo il blocco delle date nel foglio SANDBOX.';$('login').hidden=true;$('workspace').hidden=false;$('key').value='';msg('');}catch{key='';msg('Accesso non riuscito.');}});
+$('importRequest').addEventListener('click',async()=>{
+ try{const {input:i}=await api('import',{requestId:$('importId').value.trim()});const fields={start:i.start,end:i.end,guests:i.guests,taxable:i.taxable,stay:(i.stayCents/100).toFixed(2),tax:(i.taxCents/100).toFixed(2),guest:i.guestName,email:i.email,request:i.requestId,partner:i.partner||''};for(const [id,value] of Object.entries(fields))$(id).value=value;$('checked').checked=false;$('blocked').checked=false;quoted=null;$('issue').disabled=true;$('quote').replaceChildren(text('p','Richiesta importata. Verifica e calcola il preventivo.'));$('linkBox').hidden=true;msg('Richiesta di prova importata.');}catch(e){msg(e.message);}
+});
 $('logout').addEventListener('click',()=>location.reload());
 $('refresh').addEventListener('click',async()=>{try{showOffers(await api('offers'));msg('');}catch(e){msg(e.message);}});
 $('offerForm').addEventListener('input',()=>{quoted=null;$('issue').disabled=true;$('quote').replaceChildren(text('p','Dati modificati: ricalcola il preventivo.'));$('linkBox').hidden=true;});

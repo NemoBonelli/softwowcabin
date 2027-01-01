@@ -6,7 +6,7 @@
 <section id="login"><h1>Area proprietario</h1><p>Accedi al gestionale di prova. Nessun dato reale degli ospiti.</p><form id="loginForm"><label for="key">Chiave di accesso</label><input id="key" type="password" required autocomplete="off" minlength="32"><button>Accedi</button></form></section>
 <div id="workspace" hidden>
 <div class="top"><div><h1>Prenotazioni dirette</h1><p>Emetti un’offerta privata dopo aver controllato e bloccato le date nel calendario.</p></div><button id="logout" type="button" class="secondary">Esci</button></div>
-<div class="grid"><section><h2>Nuova offerta</h2><form id="offerForm">
+<div class="grid"><section><h2>Nuova offerta</h2><div id="importBox" hidden><label>ID richiesta dal foglio SANDBOX<input id="importId" placeholder="demo-..."></label><button id="importRequest" type="button" class="secondary">Importa richiesta</button><p class="note">Il preventivo emesso deve coincidere con la richiesta nel foglio di prova.</p></div><form id="offerForm">
 <div class="fields">
 <label>Arrivo<input id="start" type="date" required></label><label>Partenza<input id="end" type="date" required></label>
 <label>Ospiti<input id="guests" type="number" min="1" max="4" value="2" required></label><label>Ospiti soggetti a imposta<input id="taxable" type="number" min="0" max="4" value="2" required></label>
@@ -14,7 +14,7 @@
 <label>Nome ospite fittizio<input id="guest" value="Ospite di prova" maxlength="100" required></label><label>Email fittizia<input id="email" type="email" value="guest@example.invalid" required></label>
 <label>ID richiesta (fittizio)<input id="request" required pattern="[A-Za-z0-9_-]{5,100}"></label><label>Codice partner (se presente)<input id="partner" placeholder="ES. EXAMPLE" maxlength="40"></label>
 </div><p class="note">Pulizie e biancheria: €150, aggiunte automaticamente. Cauzione: €300 separata. Il calcolo dell’imposta usa i dati della simulazione e non sostituisce la verifica comunale.</p>
-<label class="check"><input id="checked" type="checkbox" required> Ho verificato la disponibilità (calendari di prova).</label><label class="check"><input id="blocked" type="checkbox" required> Ho riservato le date nel calendario di prova.</label>
+<label class="check"><input id="checked" type="checkbox" required> Ho verificato la disponibilità (calendari di prova).</label><label class="check"><input id="blocked" type="checkbox" required> <span id="blockLabel">Ho riservato le date nel calendario di prova.</span></label>
 <button type="submit" class="secondary">Calcola preventivo</button>
 </form></section>
 <section class="summary"><h2>Riepilogo</h2><div id="quote"><p>Compila i dati per vedere l’importo.</p></div><button id="issue" disabled>Crea offerta privata</button><div id="linkBox" hidden><h3>Link per l’ospite</h3><p>Copialo ora: il token non viene conservato in chiaro.</p><input id="guestLink" readonly><div class="actions"><button id="copy" type="button">Copia link</button><a id="open" target="_blank" rel="noopener noreferrer">Apri anteprima ospite</a></div></div></section></div>

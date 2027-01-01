@@ -61,6 +61,7 @@ export class Store{
     CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS sandbox_acceptances(offer_id TEXT PRIMARY KEY REFERENCES offers(id), version TEXT NOT NULL, digest TEXT NOT NULL, document TEXT NOT NULL, accepted_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS partners(code TEXT PRIMARY KEY, profile TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS sheet_confirmations(offer_id TEXT PRIMARY KEY REFERENCES offers(id), synced_at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS partner_commissions(
       offer_id TEXT PRIMARY KEY REFERENCES offers(id), received_rent INTEGER NOT NULL,
       amount INTEGER NOT NULL, evidence TEXT NOT NULL, reviewed_at INTEGER NOT NULL);
@@ -72,6 +73,7 @@ export class Store{
     return this.tx(()=>{
       if(this.simpleSandbox)check(/@example\.invalid$/i.test(data.email),'Simple checkout is for fictional sandbox guests only');
       data.simpleDemo=this.simpleSandbox;
+      if(this.simpleSandbox&&typeof input.bridgeVersion==='string'&&/^[a-f0-9]{64}$/.test(input.bridgeVersion))data.bridgeVersion=input.bridgeVersion;
       if(data.partner){
         const profile=this.partner(data.partner);
         // Freeze the mutually approved commercial terms, not user-supplied rate.
