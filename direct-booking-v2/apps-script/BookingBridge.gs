@@ -121,3 +121,45 @@ function setupBridgeSandbox_(){
  SpreadsheetApp.flush();
  console.log('Sandbox workbook created: '+book.getUrl());
 }
+
+// Manual editor runner; only fictional sandbox, never production.
+function setupBridgeSandbox(){
+  setupBridgeSandbox_();
+  const result=swProcess_(swBook_(),{action:"read",requestId:"fictional-request-01"});
+  swRequire_(result.input.stayCents===120000 && result.status==="DA VALUTARE","SMOKE_TEST_FAILED");
+  console.log("Fictional sandbox read verified: OK");
+}
+
+// Manual end-to-end in-process smoke test: no network or Stripe charge.
+function runBridgeSandboxSmoke(){
+  const props=PropertiesService.getScriptProperties(), book=swBook_();
+  const id='fictional-request-01', quote=swFind_(book,id), marker='SW-DIRECT-SANDBOX:'+id;
+  swRequire_(quote.status==='DA VALUTARE' && !swBlocks_(book).rows.some(b=>b.reason===marker),'TEST_NOT_INITIAL');
+  swRequire_(!props.getProperty('SW_BRIDGE_HMAC_SECRET'),'TEST_ALREADY_CONFIGURED');
+  const secret=Utilities.getUuid()+Utilities.getUuid();
+  props.setProperty('SW_BRIDGE_HMAC_SECRET',secret);
+  function envelope(action,extra){
+    const msg={ts:Date.now(),nonce:Utilities.getUuid().replace(/-/g,'').toLowerCase(),payload:JSON.stringify(Object.assign({action,requestId:id},extra||{}))};
+    msg.sig=swHex_(Utilities.computeHmacSha256Signature(msg.ts+'\n'+msg.nonce+'\n'+msg.payload,secret));
+    return msg;
+  }
+  function call(msg){return JSON.parse(doPost({postData:{contents:JSON.stringify(msg)}}).getContent());}
+  try{
+    const bad=envelope('read');bad.sig='0'.repeat(64);swRequire_(call(bad).code==='AUTH','AUTH_TEST');
+    const read=envelope('read'), result=call(read);swRequire_(result.ok&&result.result.version===quote.version,'READ_TEST');
+    swRequire_(call(read).code==='REPLAY','REPLAY_TEST');
+    swRequire_(call(envelope('confirm',{version:quote.version})).code==='HOLD_MISSING','HOLD_TEST');
+    const reserve=envelope('reserve',{version:quote.version,calendarReviewed:true,sheetBlocked:true});
+    swRequire_(call(reserve).result.held===true,'RESERVE_TEST');
+    swRequire_(call(envelope('confirm',{version:quote.version})).result.confirmed===true,'CONFIRM_TEST');
+    swRequire_(swFind_(book,id).status==='CONFERMATA','STATUS_TEST');
+    console.log('Authenticated read, rejection, replay, hold, and fictional confirmation: OK');
+  }finally{
+    props.deleteProperty('SW_BRIDGE_HMAC_SECRET');
+    const q=swFind_(book,id), blocks=swBlocks_(book).tab;
+    q.tab.getRange(q.row,8).setValue('DA VALUTARE');
+    if(blocks.getLastRow()>1){const rows=blocks.getRange(2,1,blocks.getLastRow()-1,3).getValues();for(let i=rows.length-1;i>=0;i--)if(rows[i][2]===marker)blocks.deleteRow(i+2);}
+    SpreadsheetApp.flush();
+    console.log('Fixture restored; temporary test secret removed.');
+  }
+}
