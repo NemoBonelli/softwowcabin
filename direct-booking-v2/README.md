@@ -86,3 +86,13 @@ Separate, opt-in **fictional sandbox rehearsal**. Set `SIMPLE_SANDBOX_CHECKOUT=t
 - The API returns confirmation only once a verified Stripe webhook and fresh Stripe retrieval establish settlement.
 
 **Still blocked for live use:** current Apps Script editor/source access, quote and calendar bridge, authoritative atomic calendar hold and OTA reconciliation, configured HTTPS sandbox and signed webhook endpoint, actual email/PDF delivery, approved contract and specific consent mechanism (including cancellation and privacy), live Stripe eligibility and Google Pay capability, and confirmation of applicable tourist tax. The existing public requester still requires manual confirmation. Never set the demo flag for live use or real guests. No production deployment is performed by this commit.
+
+
+## 1 January 2027 — Owner console rehearsal
+
+New private sandbox console: `/owner`. Enable only with `SIMPLE_SANDBOX_CHECKOUT=true` and a long random `SANDBOX_OWNER_TOKEN` (minimum 32 characters) stored in server secret storage, never in the code or guest link. The console sends its bearer token only to its own HTTPS origin, holds it in page memory, and clears it on logout/reload. It is not a production authentication system. Use a separate dummy SQLite database and restricted Stripe sandbox key. Test inputs must use `@example.invalid`; do not enter any real customer data.
+
+- Owner enters dates, up to 4 guests and 28 nights, the already approved accommodation price, and verified sample tourist tax, then confirms two manual calendar steps. Server computes the €150 cleaning, 30% amount due now, remaining amount at 14 days (full amount due when within 14 days) and displays the separate €300 security amount.
+- Explicit create button issues a unique guest link under the existing private offer model. The link can be copied or opened immediately; token is returned once and never stored in clear text. Duplicate or overlapping offers are rejected.
+- Owner can refresh offer states, including partial payment versus full payment. Guest sees the simplified payment breakdown before agreeing; success still depends on verified Stripe webhook.
+- This console writes the sandbox database only; it does not reserve real dates, email offers, or initiate Stripe payments on behalf of guests. It remains disabled without the explicit test configuration. Before live use, implement owner identity with a proper authenticated session, rate limits, secure production database/backup policy, and calendar bridge, all previously documented legal and payment gates, and actual sandbox end-to-end testing.

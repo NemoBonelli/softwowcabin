@@ -168,3 +168,37 @@ test('HTTP simple checkout requires private cookie, exact agreement consent and 
   assert.equal((await hook()).status,200);assert.equal((await hook()).status,200);assert.equal(store.public(o.id).confirmed,true);
  }finally{await new Promise(r=>server.close(r));}
 });
+
+
+test('owner console sandbox: protected quote, offer creation, no overlap or real guest data',async()=>{
+ const store=new Store(':memory:',{simpleSandbox:true}),stripe=fakeStripe();
+ const socket=createNodeServer();await new Promise(r=>socket.listen(0,'127.0.0.1',r));const port=socket.address().port;await new Promise(r=>socket.close(r));
+ const base='http://127.0.0.1:'+port,token='sandbox-owner-token-for-testing-only-123',server=createServer({store,stripe,webhookSecret:'mock',base,secure:false,adminToken:token});
+ await new Promise(r=>server.listen(port,'127.0.0.1',r));
+ try{
+  assert.equal((await fetch(base+'/owner')).status,200);
+  assert.equal((await fetch(base+'/api/owner/offers')).status,401);
+  const headers={authorization:'Bearer '+token,origin:base,'content-type':'application/json'};
+  const post=(path,input,h=headers)=>fetch(base+'/api/owner/'+path,{method:'POST',headers:h,body:JSON.stringify(input)});
+  assert.equal((await post('quote',stay(20),{...headers,origin:'https://evil.invalid'})).status,403);
+  assert.equal((await post('quote',{...stay(20),email:'actual@example.com'})).status,400);
+  const q=await (await post('quote',stay(20))).json();
+  assert.equal(q.advance,40500);assert.equal(q.balance,97300);assert.equal(q.cleaning,15000);
+  assert.equal((await post('offers',{...stay(20),sheetBlocked:false})).status,409);
+  const response=await post('offers',{...stay(20),partner:'EXAMPLE'});
+  assert.equal(response.status,201);const created=await response.json();
+  assert.equal(created.offer.partner,'EXAMPLE');assert.match(created.guestLink,/\/guest#[a-zA-Z0-9_-]{43}$/);
+  assert.equal((await post('offers',{...stay(20),requestId:'another-example'})).status,409);
+  const list=await (await fetch(base+'/api/owner/offers',{headers})).json();
+  assert.equal(list.length,1);assert.equal(list[0].confirmed,false);assert.equal(list[0].email,undefined);assert.equal(list[0].token,undefined);assert.equal(stripe.stats(),0);
+  const guest=await fetch(base+'/api/session',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({token:created.guestLink.split('#')[1]})});
+  assert.equal(guest.status,200);
+  const privateOffer=await (await fetch(base+'/api/offer',{headers:{cookie:guest.headers.get('set-cookie').split(';')[0]}})).json();
+  assert.equal(privateOffer.advance,40500);assert.equal(privateOffer.simpleDemo,true);
+ }finally{await new Promise(r=>server.close(r));}
+});
+
+test('tourist rental limit is 28 nights',()=>{
+ assert.throws(()=>pricedOffer({...stay(60,29),taxCents:4800}),/Invalid stay/);
+ assert.equal(pricedOffer({...stay(60,28),taxCents:4800}).nights,28);
+});

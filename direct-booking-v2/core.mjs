@@ -20,7 +20,7 @@ const final = s => ['paid','bank_paid','released','captured','expired','failed']
 export function pricedOffer(input,now=Date.now(),balanceDays=30){
   const start=date(input.start),end=date(input.end),nights=(end-start)/DAY;
   check(input.calendarReviewed===true&&input.sheetBlocked===true,'Verify availability and reserve dates in the existing Sheet first');
-  check(nights>=1&&nights<=30&&input.start>=romeDay(now),'Invalid stay');
+  check(nights>=1&&nights<=28&&input.start>=romeDay(now),'Invalid stay');
   check(Number.isInteger(input.guests)&&input.guests>=1&&input.guests<=4,'Invalid guests');
   check(Number.isInteger(input.taxable)&&input.taxable>=0&&input.taxable<=input.guests,'Invalid taxable guests');
   check(/^[A-Za-z0-9._%+\-]+@[^\s@]+\.[^\s@]+$/.test(input.email||'')&&input.email.length<=160,'Invalid email');
@@ -215,3 +215,4 @@ export class Store{
     return {id,guestName:d.guestName,start:d.start,end:d.end,guests:d.guests,nights:d.nights,stay:d.stay,cleaning:d.cleaning,tax:d.tax,total:d.total,advance:d.advance,balance:d.balance,balanceDue:d.balanceDue,expires:d.expires,acknowledged:!!o.read_at,signed:!!o.signed_at,simpleDemo:!!(this.simpleSandbox&&d.simpleDemo),demoAccepted:this.demoAccepted(id),confirmed:done(first?.state),fullyPaid:done(first?.state)&&(d.balance===0||done(second?.state)),steps};
   }
 }
+

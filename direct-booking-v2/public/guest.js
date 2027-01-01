@@ -29,6 +29,17 @@ function render(){
     $('demoDownload').textContent=lang==='it'?'Scarica riepilogo':'Download summary';
     if(demo)$('demoTerms').textContent=demo.document;
   }
+  if(pending){
+    const rows=[['advance',offer.advance],['remaining',offer.balance],['security',30000]].filter(([k,value])=>value>0);
+    $('steps').replaceChildren(...rows.map(([k,value])=>{
+      const card=el('div',undefined,'step');
+      card.append(el('h3',k==='advance'?(lang==='it'?'Da pagare ora':'Due now'):t()[k]),el('p',eur(value),'amount'));
+      if(k==='remaining')card.append(el('p',t().balance+' '+offer.balanceDue,'small'));
+      if(k==='security')card.append(el('p',lang==='it'?'Separata, prima dell’arrivo. Modalità da concordare.':'Separate before arrival. Method to be agreed.','small'));
+      return card;
+    }));
+    return;
+  }
   $('steps').replaceChildren(...offer.steps.filter(s=>s.amount>0&&!pending&&(!simple||s.kind!=='security'||s.allowed||s.state!=='not_started')).map(s=>{
     const card=el('div',undefined,'step'),key=s.kind==='balance'?'remaining':s.kind;
     card.append(el('h3',t()[key]),el('p',eur(s.amount),'amount'),el('p',t()[s.state]||s.state,'status'));
@@ -57,3 +68,4 @@ $('demoPay').addEventListener('click',async()=>{if(!demo||!$('demoConsent').chec
 $('lang').addEventListener('click',()=>{lang=lang==='it'?'en':'it';render();});
 $('ack').addEventListener('click',async()=>{try{await api('/api/ack',{read:$('read').checked,terms:$('terms').checked,security:$('security').checked});await load();say('');}catch{say(t().issue);}});
 (async()=>{try{const token=location.hash.slice(1);if(token){await api('/api/session',{token});history.replaceState(null,'','/guest');}await load();say(location.search?t().returnMsg:'');}catch{render();say(t().linkError);}})();
+
